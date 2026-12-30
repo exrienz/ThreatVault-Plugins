@@ -37,6 +37,8 @@ These are the #1 cause of plugin failures. You MUST follow these exactly:
 
 3. **NO NULL VALUES in required fields** - Use empty string `""` or appropriate defaults
 
+4. **`file_type` is the filename extension in ThreatVault, not the MIME type** - The backend passes `"csv"`, `"json"`, or `"xml"` (lowercased extension), while repo-side tests may pass `"text/csv"` or `"application/json"`. Accept both forms, for example `file_type.lower() in ("csv", "text/csv")`, or verification fails with a generic 422 `Plugin verification failed`
+
 ### 📋 SCHEMA REQUIREMENTS
 
 #### VAPT (Vulnerability Assessment & Penetration Testing)
@@ -108,7 +110,9 @@ def process(file: bytes, file_type: str) -> pl.DataFrame:
 
     Args:
         file: Raw file content as bytes
-        file_type: MIME type (expected: "text/csv", "application/json", or "application/xml")
+        file_type: Type string. The ThreatVault backend passes the filename
+            extension, lowercased ("csv", "json", "xml"); repo-side tests may
+            pass MIME types ("text/csv", "application/json"). Accept both.
 
     Returns:
         Polars DataFrame with standardized schema
@@ -287,8 +291,8 @@ df = df.select([
 ### CSV Files
 
 ```python
-if file_type != "text/csv":
-    raise ValueError(f"File type not supported: {file_type}. Expected: text/csv")
+if file_type.lower() not in ("csv", "text/csv"):
+    raise ValueError(f"File type not supported: {file_type}. Expected: csv")
 
 # Read CSV and normalize column names
 df = (
