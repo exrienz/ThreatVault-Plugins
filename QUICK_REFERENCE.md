@@ -188,19 +188,26 @@ lf = lf.unnest("vulnerabilities")
 
 ### File Type Validation
 
+> **Backend passes the file extension, not the MIME type.** ThreatVault derives
+> `file_type` from the uploaded filename extension, lowercased (for example
+> `"csv"`, `"json"`, `"xml"`). Repo-side tests often pass MIME types
+> (`"text/csv"`, `"application/json"`). Plugins MUST accept both forms,
+> otherwise ThreatVault verification fails with a generic 422
+> `Plugin verification failed` even though the plugin works locally.
+
 ```python
-# CSV only
-if file_type != "text/csv":
+# CSV only (accept backend extension and MIME type)
+if file_type.lower() not in ("csv", "text/csv"):
     raise ValueError(f"File type not supported: {file_type}")
 
 # JSON only
-if file_type not in ["json", "application/json"]:
+if file_type.lower() not in ("json", "application/json"):
     raise ValueError(f"Unsupported file type: {file_type}")
 
 # Multiple types
-if file_type == "text/csv":
+if file_type.lower() in ("csv", "text/csv"):
     return process_csv(file)
-elif file_type in ["json", "application/json"]:
+elif file_type.lower() in ("json", "application/json"):
     return process_json(file)
 else:
     raise ValueError(f"Unsupported: {file_type}")
@@ -269,8 +276,8 @@ import polars as pl
 def process(file: bytes, file_type: str) -> pl.LazyFrame:
     """Transform to ThreatVault VAPT format."""
 
-    # 1. Validate file type
-    if file_type != "text/csv":
+    # 1. Validate file type (backend passes "csv", tests pass "text/csv")
+    if file_type.lower() not in ("csv", "text/csv"):
         raise ValueError(f"Unsupported file type: {file_type}")
 
     # 2. Load and transform
@@ -325,8 +332,8 @@ import polars as pl
 def process(file: bytes, file_type: str) -> pl.LazyFrame:
     """Transform to ThreatVault Compliance format."""
 
-    # 1. Validate file type
-    if file_type != "text/csv":
+    # 1. Validate file type (backend passes "csv", tests pass "text/csv")
+    if file_type.lower() not in ("csv", "text/csv"):
         raise ValueError(f"Unsupported file type: {file_type}")
 
     # 2. Load and transform

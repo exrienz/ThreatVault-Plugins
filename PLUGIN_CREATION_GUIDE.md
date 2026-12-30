@@ -73,8 +73,10 @@ def process(file: bytes, file_type: str):
         Raw content of the uploaded file (CSV, JSON, etc.)
 
     file_type : str
-        MIME type of the file
-        - "text/csv" for CSV files
+        Type string for the file. The ThreatVault backend passes the
+        filename extension, lowercased ("csv", "json", "xml"), while
+        repo-side tests may pass MIME types. Accept both forms:
+        - "csv" or "text/csv" for CSV files
         - "json" or "application/json" for JSON files
 
     Returns:
@@ -160,7 +162,7 @@ def process(file: bytes, file_type: str) -> pl.LazyFrame:
 
     Args:
         file: Raw CSV file content
-        file_type: MIME type (expected: "text/csv")
+        file_type: Type string (backend passes "csv", tests may pass "text/csv")
 
     Returns:
         LazyFrame with ThreatVault schema
@@ -169,7 +171,7 @@ def process(file: bytes, file_type: str) -> pl.LazyFrame:
     # ============================================
     # STEP 1: Validate File Type
     # ============================================
-    if file_type != "text/csv":
+    if file_type.lower() not in ("csv", "text/csv"):
         raise ValueError(
             f"Unsupported file type: {file_type}. "
             f"SecureScan plugin only supports CSV files."
@@ -400,7 +402,7 @@ def process(file: bytes, file_type: str) -> pl.LazyFrame:
 
     Args:
         file: Raw CSV content
-        file_type: MIME type
+        file_type: Type string (backend passes "csv", tests may pass "text/csv")
 
     Returns:
         LazyFrame with Compliance schema
@@ -409,7 +411,7 @@ def process(file: bytes, file_type: str) -> pl.LazyFrame:
     # ============================================
     # STEP 1: Validate File Type
     # ============================================
-    if file_type != "text/csv":
+    if file_type.lower() not in ("csv", "text/csv"):
         raise ValueError(f"Unsupported file type: {file_type}")
 
     # ============================================
@@ -645,9 +647,9 @@ lf = lf.with_columns([
 
 ```python
 def process(file: bytes, file_type: str):
-    if file_type == "text/csv":
+    if file_type.lower() in ("csv", "text/csv"):
         return process_csv(file)
-    elif file_type in ["json", "application/json"]:
+    elif file_type.lower() in ("json", "application/json"):
         return process_json(file)
     else:
         raise ValueError(f"Unsupported file type: {file_type}")
@@ -894,7 +896,7 @@ lf.select(["risk", "host", "port", "name",
 import polars as pl
 
 def process(file: bytes, file_type: str) -> pl.LazyFrame:
-    if file_type != "text/csv":
+    if file_type.lower() not in ("csv", "text/csv"):
         raise ValueError(f"Unsupported: {file_type}")
 
     return (
@@ -925,7 +927,7 @@ def process(file: bytes, file_type: str) -> pl.LazyFrame:
 import polars as pl
 
 def process(file: bytes, file_type: str) -> pl.LazyFrame:
-    if file_type != "text/csv":
+    if file_type.lower() not in ("csv", "text/csv"):
         raise ValueError(f"Unsupported: {file_type}")
 
     return (

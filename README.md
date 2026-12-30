@@ -41,7 +41,7 @@ def process(file: bytes, file_type: str) -> pl.LazyFrame | pl.DataFrame:
 ThreatVault will call `process()` and pass:
 
 - `file`: the uploaded file contents as raw bytes
-- `file_type`: the MIME type or short type string such as `text/csv`, `application/json`, `json`, or `xml`
+- `file_type`: the short type string for the upload. **The ThreatVault backend passes the filename extension, lowercased** (for example `"csv"`, `"json"`, `"xml"`), while repo-side tests often pass MIME types (`"text/csv"`, `"application/json"`). Accept both forms, for example `file_type.lower() in ("csv", "text/csv")`, otherwise verification fails in ThreatVault with a generic 422 `Plugin verification failed` even though the plugin works locally
 
 Your plugin must:
 
